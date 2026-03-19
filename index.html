@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>디지털 인장 제작소</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            background-color: #fcfaf7;
+            /* 맑은 고딕 및 시스템 기본 고딕체 설정 */
+            font-family: 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .stamp-container {
+            box-shadow: inset 0 0 40px rgba(0,0,0,0.03);
+            background-image: url('https://www.transparenttextures.com/patterns/paper-fibers.png');
+            touch-action: none;
+        }
+        #stampCanvas {
+            max-width: 100%;
+            height: auto;
+            display: block;
+        }
+        .btn-primary {
+            background-color: #9b1c1c;
+            transition: all 0.2s ease;
+        }
+        .btn-primary:active {
+            transform: scale(0.95);
+            background-color: #7f1d1d;
+        }
+        input::placeholder {
+            color: #d1d5db;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-4">
+
+    <div class="bg-white p-6 md:p-8 rounded-3xl shadow-xl w-full max-w-sm border border-stone-100">
+        <header class="text-center mb-6">
+            <h1 class="text-2xl font-bold text-stone-800 mb-1">디지털 인장 제작소</h1>
+            <p class="text-stone-400 text-xs">국가유산 및 미술사 기반 디지털 큐레이션</p>
+        </header>
+
+        <div class="space-y-5">
+            <!-- 입력 영역 -->
+            <div>
+                <label for="nameInput" class="block text-xs font-semibold text-stone-500 mb-2 ml-1 uppercase tracking-wider">이름 입력</label>
+                <input type="text" id="nameInput" maxlength="6" placeholder="이름을 입력하세요" 
+                    class="w-full px-4 py-4 border-2 border-stone-100 rounded-2xl focus:border-red-700 outline-none transition text-center text-xl font-bold text-stone-700 shadow-sm">
+            </div>
+
+            <!-- 캔버스 영역 (스마트폰 최적화) -->
+            <div class="stamp-container flex justify-center items-center border-2 border-stone-50 rounded-3xl p-6 bg-stone-50/50">
+                <canvas id="stampCanvas" width="300" height="400"></canvas>
+            </div>
+
+            <!-- 버튼 영역 -->
+            <div class="grid grid-cols-2 gap-3">
+                <button id="clearBtn" class="py-4 px-4 bg-stone-100 text-stone-600 rounded-2xl font-bold hover:bg-stone-200 active:scale-95 transition text-sm">
+                    지우기
+                </button>
+                <button id="downloadBtn" class="py-4 px-4 btn-primary text-white rounded-2xl font-bold shadow-md text-sm">
+                    이미지 저장
+                </button>
+            </div>
+        </div>
+
+        <footer class="mt-8 text-center">
+            <p class="text-[10px] text-stone-300 leading-relaxed">
+                본 서비스는 전통 인장의 미학을 현대적 인터페이스로 재구성한<br>디자이너 및 학예사를 위한 디지털 도구입니다.
+            </p>
+        </footer>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('stampCanvas');
+        const ctx = canvas.getContext('2d');
+        const nameInput = document.getElementById('nameInput');
+        const clearBtn = document.getElementById('clearBtn');
+        const downloadBtn = document.getElementById('downloadBtn');
+
+        function initCanvas() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            // 모바일에서 더 선명하게 보이기 위한 설정
+            const dpr = window.devicePixelRatio || 1;
+            ctx.imageSmoothingEnabled = true;
+            ctx.imageSmoothingQuality = 'high';
+        }
+
+        function drawStamp(text) {
+            initCanvas();
+            if (!text) return;
+
+            const centerX = canvas.width / 2;
+            const centerY = canvas.height / 2;
+            const width = 170;
+            const height = 250;
+            const color = "#a31d1d"; // 깊이감 있는 인조 색상
+
+            // 1. 타원 테두리 그리기
+            ctx.beginPath();
+            ctx.ellipse(centerX, centerY, width / 2, height / 2, 0, 0, 2 * Math.PI);
+            ctx.lineWidth = 10;
+            ctx.strokeStyle = color;
+            ctx.lineJoin = 'round';
+            ctx.stroke();
+
+            // 2. 텍스트 설정 (세로쓰기)
+            ctx.fillStyle = color;
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            
+            // 맑은 고딕 서체 적용 및 글자 수에 따른 크기 최적화
+            let fontSize;
+            if (text.length <= 2) fontSize = 85;
+            else if (text.length === 3) fontSize = 70;
+            else fontSize = 55;
+            
+            ctx.font = `bold ${fontSize}px 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif`;
+
+            const chars = text.split('');
+            const spacing = 1.15; // 글자 간격
+            const totalTextHeight = (chars.length - 1) * (fontSize * spacing);
+            const startY = centerY - (totalTextHeight / 2);
+
+            chars.forEach((char, index) => {
+                ctx.fillText(char, centerX, startY + (index * fontSize * spacing));
+            });
+
+            // 3. 빈티지/아날로그 질감 효과 (랜덤 노이즈)
+            ctx.globalCompositeOperation = 'destination-out';
+            for(let i=0; i<35; i++) {
+                ctx.beginPath();
+                ctx.arc(
+                    centerX + (Math.random()-0.5) * width * 1.2, 
+                    centerY + (Math.random()-0.5) * height * 1.2, 
+                    Math.random() * 1.5, 0, Math.PI * 2
+                );
+                ctx.fill();
+            }
+            ctx.globalCompositeOperation = 'source-over';
+        }
+
+        // 입력 이벤트 (한글 조합 고려)
+        nameInput.addEventListener('input', (e) => {
+            drawStamp(e.target.value);
+        });
+
+        // 지우기 버튼
+        clearBtn.addEventListener('click', () => {
+            nameInput.value = '';
+            initCanvas();
+        });
+
+        // 다운로드 버튼 (모바일 호환성 강화)
+        downloadBtn.addEventListener('click', () => {
+            if (!nameInput.value) return;
+            
+            const dataURL = canvas.toDataURL('image/png');
+            const link = document.createElement('a');
+            link.download = `stamp_${nameInput.value}.png`;
+            link.href = dataURL;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        });
+
+        // 초기 화면
+        initCanvas();
+    </script>
+</body>
+</html>
